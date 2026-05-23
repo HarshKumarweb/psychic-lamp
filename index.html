@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Skittle Scientific Calculator</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --display-color: #ffffff;
+            --btn-dark: #333333;
+            --btn-dark-active: #555555;
+            --btn-light: #a5a5a5;
+            --btn-light-active: #d4d4d4;
+            --btn-orange: #ff9f0a;
+            --btn-orange-active: #f08c00;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .calculator {
+            width: 100%;
+            max-width: 380px; /* Default mobile/narrow width */
+            padding: 20px;
+            box-sizing: border-box;
+            background: var(--bg-color);
+            border-radius: 30px;
+            transition: max-width 0.3s ease; /* Smooth expansion on desktop */
+        }
+
+        /* Expanded state for desktop */
+        .calculator.wide {
+            max-width: 880px;
+        }
+
+        .display {
+            text-align: right;
+            margin-bottom: 20px;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            word-wrap: break-word;
+            padding: 0 10px;
+        }
+
+        .expression {
+            font-size: 24px;
+            color: #888;
+            min-height: 30px;
+            margin-bottom: 5px;
+        }
+
+        .result {
+            font-size: 70px;
+            font-weight: 300;
+            color: var(--display-color);
+            margin: 0;
+            line-height: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .calc-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            width: 100%;
+        }
+
+        .scientific {
+            display: none; /* Hidden on all devices by default */
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            width: 100%;
+        }
+
+        .scientific.active {
+            display: grid;
+        }
+
+        button {
+            border: none;
+            border-radius: 50%;
+            aspect-ratio: 1;
+            font-size: 22px;
+            font-weight: 400;
+            color: white;
+            background-color: var(--btn-dark);
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+        }
+
+        button:active {
+            background-color: var(--btn-dark-active);
+        }
+
+        .btn-light {
+            background-color: var(--btn-light);
+            color: black;
+        }
+
+        .btn-light:active {
+            background-color: var(--btn-light-active);
+        }
+
+        .btn-orange {
+            background-color: var(--btn-orange);
+            color: white;
+            font-size: 28px;
+        }
+
+        .btn-orange:active {
+            background-color: var(--btn-orange-active);
+        }
+
+        .btn-zero {
+            grid-column: span 2;
+            aspect-ratio: auto;
+            border-radius: 40px;
+            justify-content: flex-start;
+            padding-left: 30px;
+        }
+
+        .sci-btn {
+            font-size: 18px;
+            background-color: #222;
+        }
+
+        .sci-btn:active {
+            background-color: #444;
+        }
+
+        .sup {
+            vertical-align: super;
+            font-size: smaller;
+        }
+
+        .toggle-sci-btn {
+            background-color: #2a2a2a;
+            border-radius: 20px;
+            aspect-ratio: auto;
+            padding: 12px;
+            width: 100%;
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #ff9f0a;
+            font-weight: 500;
+        }
+
+        /* Desktop specific layout rules */
+        @media (min-width: 768px) {
+            /* Use strict CSS Grid wrapper to prevent overlapping buttons */
+            .calculator.wide .calc-wrapper {
+                display: grid;
+                grid-template-columns: 6fr 4fr; /* 6 columns for sci, 4 for basic */
+                gap: 20px;
+                align-items: start;
+            }
+            .calculator.wide .scientific.active {
+                grid-template-columns: repeat(6, 1fr); /* iOS landscape format */
+            }
+            button {
+                font-size: 20px;
+            }
+            .sci-btn {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator" id="main-calc">
+    <div class="display">
+        <div class="expression" id="expression"></div>
+        <div class="result" id="result">0</div>
+    </div>
+
+    <button class="toggle-sci-btn" id="toggle-sci" onclick="toggleScientific()">Show Scientific</button>
+
+    <div class="calc-wrapper">
+        <div class="scientific" id="scientific-pad">
+            <button class="sci-btn" onclick="append('(')">(</button>
+            <button class="sci-btn" onclick="append(')')">)</button>
+            <button class="sci-btn" onclick="append('mc')">mc</button>
+            <button class="sci-btn" onclick="append('m+')">m+</button>
+            <button class="sci-btn" onclick="append('m-')">m-</button>
+            <button class="sci-btn" onclick="append('mr')">mr</button>
+
+            <button class="sci-btn" onclick="append('sin(')">sin</button>
+            <button class="sci-btn" onclick="append('cos(')">cos</button>
+            <button class="sci-btn" onclick="append('tan(')">tan</button>
+            <button class="sci-btn" onclick="append('log(')">log</button>
+            <button class="sci-btn" onclick="append('ln(')">ln</button>
+            <button class="sci-btn" onclick="append('!')">x!</button>
+
+            <button class="sci-btn" onclick="toggleAngle()" id="angle-btn">Deg</button>
+            <button class="sci-btn" onclick="append('asin(')">sin⁻¹</button>
+            <button class="sci-btn" onclick="append('acos(')">cos⁻¹</button>
+            <button class="sci-btn" onclick="append('atan(')">tan⁻¹</button>
+            <button class="sci-btn" onclick="append('^')">x<span class="sup">y</span></button>
+            <button class="sci-btn" onclick="append('^2')">x<span class="sup">2</span></button>
+
+            <button class="sci-btn" onclick="append('π')">π</button>
+            <button class="sci-btn" onclick="append('e')">e</button>
+            <button class="sci-btn" onclick="append('√(')">√</button>
+            <button class="sci-btn" onclick="append('∛(')">∛</button>
+            <button class="sci-btn" onclick="append('10^')">10<span class="sup">x</span></button>
+            <button class="sci-btn" onclick="append('e^')">e<span class="sup">x</span></button>
+        </div>
+
+        <div class="keypad">
+            <button class="btn-light" onclick="clearAll()" id="clear-btn">AC</button>
+            <button class="btn-light" onclick="toggleSign()">+/-</button>
+            <button class="btn-light" onclick="append('%')">%</button>
+            <button class="btn-orange" onclick="append('÷')">÷</button>
+
+            <button onclick="append('7')">7</button>
+            <button onclick="append('8')">8</button>
+            <button onclick="append('9')">9</button>
+            <button class="btn-orange" onclick="append('×')">×</button>
+
+            <button onclick="append('4')">4</button>
+            <button onclick="append('5')">5</button>
+            <button onclick="append('6')">6</button>
+            <button class="btn-orange" onclick="append('-')">−</button>
+
+            <button onclick="append('1')">1</button>
+            <button onclick="append('2')">2</button>
+            <button onclick="append('3')">3</button>
+            <button class="btn-orange" onclick="append('+')">+</button>
+
+            <button class="btn-zero" onclick="append('0')">0</button>
+            <button onclick="append('.')">.</button>
+            <button class="btn-orange" onclick="calculate()">=</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentExpr = "";
+    let isDegree = true;
+    const resultDisplay = document.getElementById('result');
+    const exprDisplay = document.getElementById('expression');
+    const clearBtn = document.getElementById('clear-btn');
+
+    function updateDisplay() {
+        if (currentExpr.length === 0) {
+            resultDisplay.innerText = "0";
+            clearBtn.innerText = "AC";
+        } else {
+            // Displays exact symbols (×, ÷) as pressed
+            resultDisplay.innerText = currentExpr;
+            clearBtn.innerText = "C";
+            
+            // Auto scale font size if text gets too long
+            if(currentExpr.length > 9) {
+                resultDisplay.style.fontSize = "40px";
+            } else {
+                resultDisplay.style.fontSize = "70px";
+            }
+        }
+    }
+
+    function append(val) {
+        if (currentExpr === "Error" || currentExpr === "Invalid") currentExpr = "";
+        currentExpr += val;
+        updateDisplay();
+    }
+
+    function clearAll() {
+        currentExpr = "";
+        exprDisplay.innerText = "";
+        updateDisplay();
+    }
+
+    function toggleSign() {
+        if (currentExpr.length > 0 && currentExpr !== "Error") {
+            if (currentExpr.startsWith('-')) {
+                currentExpr = currentExpr.substring(1);
+            } else {
+                currentExpr = '-' + currentExpr;
+            }
+            updateDisplay();
+        }
+    }
+
+    function toggleAngle() {
+        isDegree = !isDegree;
+        document.getElementById('angle-btn').innerText = isDegree ? "Deg" : "Rad";
+    }
+
+    function toggleScientific() {
+        const sciPad = document.getElementById('scientific-pad');
+        const toggleBtn = document.getElementById('toggle-sci');
+        const mainCalc = document.getElementById('main-calc');
+        
+        sciPad.classList.toggle('active');
+        mainCalc.classList.toggle('wide');
+        
+        if(sciPad.classList.contains('active')) {
+            toggleBtn.innerText = "Hide Scientific";
+        } else {
+            toggleBtn.innerText = "Show Scientific";
+        }
+    }
+
+    function factorial(n) {
+        if (n < 0) return NaN;
+        if (n === 0 || n === 1) return 1;
+        let res = 1;
+        for (let i = 2; i <= n; i++) res *= i;
+        return res;
+    }
+
+    function calculate() {
+        if (currentExpr === "") return;
+        
+        exprDisplay.innerText = currentExpr + " =";
+        let evalExpr = currentExpr;
+
+        // Angle Conversion Logic for Trig functions
+        let degToRad = isDegree ? "*(Math.PI/180)" : "";
+        let radToDeg = isDegree ? "*(180/Math.PI)" : "";
+
+        // Function Parsing replacements
+        evalExpr = evalExpr.replace(/asin\(([^)]+)\)/g, `Math.asin($1)${radToDeg}`);
+        evalExpr = evalExpr.replace(/acos\(([^)]+)\)/g, `Math.acos($1)${radToDeg}`);
+        evalExpr = evalExpr.replace(/atan\(([^)]+)\)/g, `Math.atan($1)${radToDeg}`);
+        
+        evalExpr = evalExpr.replace(/sin\(([^)]+)\)/g, `Math.sin(($1)${degToRad})`);
+        evalExpr = evalExpr.replace(/cos\(([^)]+)\)/g, `Math.cos(($1)${degToRad})`);
+        evalExpr = evalExpr.replace(/tan\(([^)]+)\)/g, `Math.tan(($1)${degToRad})`);
+
+        evalExpr = evalExpr.replace(/log\(/g, 'Math.log10(');
+        evalExpr = evalExpr.replace(/ln\(/g, 'Math.log(');
+        evalExpr = evalExpr.replace(/√\(/g, 'Math.sqrt(');
+        evalExpr = evalExpr.replace(/∛\(/g, 'Math.cbrt(');
+        
+        // Convert display symbols to valid Javascript math operators
+        evalExpr = evalExpr.replace(/π/g, 'Math.PI');
+        evalExpr = evalExpr.replace(/e/g, 'Math.E');
+        evalExpr = evalExpr.replace(/×/g, '*');
+        evalExpr = evalExpr.replace(/÷/g, '/');
+        evalExpr = evalExpr.replace(/\^/g, '**');
+        evalExpr = evalExpr.replace(/%/g, '/100');
+
+        // Factorial parsing
+        evalExpr = evalExpr.replace(/(\d+(\.\d+)?)!/g, function(match, num) {
+            return factorial(parseFloat(num));
+        });
+
+        try {
+            let result = eval(evalExpr);
+            
+            // Handle edge cases
+            if (result === undefined || isNaN(result) || !isFinite(result)) throw new Error("Invalid");
+            
+            // Clean up floating point precision issues (e.g., 0.1 + 0.2)
+            result = Math.round(result * 1e12) / 1e12;
+            
+            currentExpr = result.toString();
+            updateDisplay();
+        } catch (error) {
+            currentExpr = "Error";
+            updateDisplay();
+            setTimeout(clearAll, 1500); // Auto-clear error after 1.5s
+        }
+    }
+</script>
+</body>
+</html>
